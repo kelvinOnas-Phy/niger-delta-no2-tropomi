@@ -2,9 +2,9 @@
 # I used satellite data (Sentinel-5P) to look at NO2 and aerosol from Dec 2023 to Jan 2025.
 # The red dots are heat sources from NASA FIRMS. I use them as a guess for gas flares.
 
-# ## 1. Settings
+# ## settings
 
-# %%
+
 import ee
 import numpy as np
 import pandas as pd
@@ -17,18 +17,18 @@ START_DATE = '2023-12-01'
 END_DATE = '2025-02-01'   # end date is not included
 DATA_FOLDER = '/content/drive/MyDrive/NigerDelta_TROPOMI/data/'
 
-# ## 2. Connect to Drive and Earth Engine
+# ## Connect to Drive and Earth Engine
 
-# %%
+
 drive.mount('/content/drive')
 ee.Authenticate()
 ee.Initialize(project=PROJECT_ID)
 region = ee.Geometry.Rectangle([WEST, SOUTH, EAST, NORTH])
 print("Connected")
 
-# ## 3. Get the flare sites
+# ## Get the flare sites
 
-# %%
+
 # load both files and join them
 noaa20 = pd.read_csv(DATA_FOLDER + 'fire_archive_J1V-C2_857914.csv')
 snpp = pd.read_csv(DATA_FOLDER + 'fire_archive_SV-C2_857915.csv')
@@ -45,7 +45,7 @@ fires['acq_date'] = pd.to_datetime(fires['acq_date'])
 fires = fires[(fires['acq_date'] >= START_DATE) & (fires['acq_date'] < END_DATE)]
 print("In study dates:", len(fires))
 
-# type 2 and 3 are static sources (flare proxy), type 0 is vegetation fire
+ (flare proxy), type 0 is vegetation fire
 fires = fires[fires['type'].isin([2, 3])]
 print("Static sources:", len(fires))
 
@@ -59,9 +59,9 @@ fires['lon_round'] = fires['longitude'].round(2)
 sites = fires.groupby(['lat_round', 'lon_round']).size().reset_index(name='detections')
 print("Unique sites:", len(sites))
 
-# ## 4. Get the monthly NO2
+# ## Get the monthly NO2
 
-# %%
+
 no2_band = 'tropospheric_NO2_column_number_density'
 no2_collection = ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_NO2').select(no2_band)
 
@@ -92,9 +92,9 @@ for start in months:
 
 df = pd.DataFrame(rows)
 
-# ## 5. Map of NO2 with flare sites
+# ## Map of NO2 with flare sites
 
-# %%
+
 # get an Earth Engine image as a grid of numbers
 def get_grid(image, band):
     image = image.reproject(crs='EPSG:4326', crsTransform=[0.05, 0, WEST, 0, -0.05, NORTH])
@@ -123,9 +123,9 @@ plt.legend(loc='lower left')
 plt.grid(alpha=0.3)
 plt.show()
 
-# ## 6. Line chart of monthly NO2
+# ## Line chart of monthly NO2
 
-# %%
+
 plt.figure(figsize=(10, 5))
 plt.plot(df['month'], df['no2_umol'], marker='o', color='darkred', label='Monthly mean NO2')
 plt.xticks(df['month'], df['month'].dt.strftime('%Y-%m'), rotation=45)
@@ -136,9 +136,9 @@ plt.grid(alpha=0.3)
 plt.legend()
 plt.show()
 
-# ## 7. Bar chart by season
+# ##Bar chart by season
 
-# %%
+
 # dry = Nov to Mar, wet = Apr to Oct
 def season_period(date):
     if date < pd.Timestamp('2024-04-01'):
@@ -159,9 +159,9 @@ plt.ylabel('Mean tropospheric NO2 column (µmol/m²)')
 plt.title('Mean NO2 by season, Niger Delta\n(Dry = Nov to Mar, Wet = Apr to Oct)')
 plt.show()
 
-# ## 8. Bar chart: this year vs last year
+# ## Bar chart: this year vs last year
 
-# %%
+
 values = df.set_index('month')['no2_umol']
 first_year = [values[pd.Timestamp('2023-12-01')], values[pd.Timestamp('2024-01-01')]]
 second_year = [values[pd.Timestamp('2024-12-01')], values[pd.Timestamp('2025-01-01')]]
@@ -177,9 +177,9 @@ plt.title('Year-to-year change in NO2, Niger Delta')
 plt.legend(loc='upper center', ncol=2, fontsize=8)
 plt.show()
 
-# ## 9. Bar chart of days with no good data
+# ## Bar chart of days with no good data
 
-# %%
+
 # low quality pixels are already removed by Earth Engine (qa_value > 0.75)
 plt.figure(figsize=(10, 5))
 plt.bar(df['month'].dt.strftime('%Y-%m'), df['days_without_valid_data'], color='gray')
@@ -191,7 +191,7 @@ plt.xticks(rotation=45)
 plt.grid(axis='y', alpha=0.3)
 plt.show()
 
-# ## 10. Map of aerosol
+# ## Map of aerosol
 
 # %%
 aer_band = 'absorbing_aerosol_index'
