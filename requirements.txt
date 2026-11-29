@@ -1,0 +1,10 @@
+earthengine-api
+geemap
+pandas
+numpy
+matplotlib
+seaborn
+scipy
+xarray
+folium
+jupyter
