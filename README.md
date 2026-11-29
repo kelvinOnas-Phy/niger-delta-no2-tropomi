@@ -36,33 +36,33 @@ Earth Engine already removes low quality pixels before the data reach the user (
 
 **Mean NO<sub>2</sub> with flare sites**
 
-![Mean NO2 with flare sites](map_mean_NO2_with_flares_1.png)
+![Mean NO2 with flare sites](Figures/Maps/map_mean_NO2_with_flares.png)
 
 Mean NO<sub>2</sub> over the area was about 27.5 µmol/m². The highest values are around 7.0°E, 4.8°N, and many flare sites lie near areas of higher NO<sub>2</sub>. Many sites also lie in areas of moderate NO<sub>2</sub>, and other sources (traffic, power, burning) also add NO<sub>2</sub>, so this map does not show that flaring causes the patterns.
 
 **Monthly NO<sub>2</sub>**
 
-![Monthly NO2](line_monthly_NO2_1.png)
+![Monthly NO2](Figures/Chart/line_monthly_NO2.png)
 
 Monthly mean NO<sub>2</sub> was lowest in July 2024 (about 13 µmol/m²) and highest in January 2025 (about 37 µmol/m²).
 
 **Seasonal and year-to-year change**
 
-![NO2 by season](bar_NO2_by_season_1.png)
+![NO2 by season](Figures/Chart/bar_NO2_by_season.png)
 
-![Year-to-year change](bar_NO2_year_to_year_1.png)
+![Year-to-year change](Figures/Chart/bar_NO2_year_to_year.png)
 
 The dry season averaged about 31 µmol/m² and the wet season about 17 µmol/m². December 2024 (about 34) was higher than December 2023 (about 29), and January 2025 (about 37) was slightly higher than January 2024 (about 36). With only 14 months of data, these year-to-year differences are suggestive only.
 
 **Valid data**
 
-![Days without valid data](bar_days_without_valid_NO2_1.png)
+![Days without valid data](Figures/Chart/bar_days_without_valid_NO2.png)
 
 Valid NO<sub>2</sub> data were available on about 27 of 31 days per pixel in dry-season months, but only about 6 to 9 days in July to September, mainly because of cloud cover. Wet-season averages are therefore less certain.
 
 **Aerosol index**
 
-![Aerosol index](map_aerosol_index_1.png)
+![Aerosol index](Figures/Maps/map_aerosol_index.png)
 
 The mean absorbing aerosol index was about 0.11 (range about -0.09 to 0.32), with lower values over the southern Delta and higher values to the north. The range is small, so the variation is modest.
 
