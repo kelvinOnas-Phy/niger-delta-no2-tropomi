@@ -193,7 +193,7 @@ plt.show()
 
 # ## Map of aerosol
 
-# %%
+
 aer_band = 'absorbing_aerosol_index'
 aer_collection = ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_AER_AI').select(aer_band)
 
