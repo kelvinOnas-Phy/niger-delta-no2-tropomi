@@ -72,7 +72,6 @@ The mean absorbing aerosol index was about 0.11 (range about -0.09 to 0.32), wit
 - The data are coarse (a few kilometres), so individual flares cannot be resolved.
 - NO<sub>2</sub> also comes from traffic, power generation and biomass burning, so no causal link to flaring is claimed.
 - Cloud cover leaves far fewer valid observations in the wet season.
-- The record is only 14 months long.
 - The aerosol index shows UV-absorbing aerosol such as smoke and dust. It is not a direct measure of pollution, and the cause of its spatial pattern was not investigated.
 
 ## How to run
