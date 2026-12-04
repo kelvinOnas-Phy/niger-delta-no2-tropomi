@@ -6,7 +6,7 @@ Satellite analysis of tropospheric NO<sub>2</sub> and absorbing aerosol index ov
 
 In 2023 I volunteered at the National Space Research and Development Agency (NASRDA) in Nigeria, where I worked with Sentinel-5P TROPOMI data on NO<sub>2</sub> and aerosols over the Niger Delta. The aim was to understand how satellite observations can track air pollution from sources such as gas flaring and oil-related activity.
 
-This repository is a complete, reproducible version of that analysis. The code was written in 2026 with AI assistance (Claude) and run on real data from Google Earth Engine and NASA FIRMS. No synthetic data is used.
+This repository is a complete, reproducible version of that analysis. 
 
 ## Study area and period
 
