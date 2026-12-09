@@ -8,49 +8,52 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from google.colab import drive
 
-PROJECT_ID = 'YOUR-PROJECT-ID'
+PROJECT_ID = 'YOUR-PROJECT-ID'   # replace with your own Earth Engine / Google Cloud project ID
 WEST, SOUTH, EAST, NORTH = 5.0, 4.0, 8.5, 6.5
 START_DATE = '2023-12-01'
 END_DATE = '2025-02-01'          # end date exclusive
 DATA_FOLDER = '/content/drive/MyDrive/NigerDelta_TROPOMI/data/'
 
-# connect
+# mount Drive, authenticate, set up the study box
 drive.mount('/content/drive')
 ee.Authenticate()
 ee.Initialize(project=PROJECT_ID)
 region = ee.Geometry.Rectangle([WEST, SOUTH, EAST, NORTH])
-print("Connected")
+print(f"Earth Engine initialised (project {PROJECT_ID}); "
+      f"box {WEST}-{EAST} E, {SOUTH}-{NORTH} N")
 
 
 # ---------- load and clean FIRMS data ----------
 noaa20 = pd.read_csv(DATA_FOLDER + 'fire_archive_J1V-C2_857914.csv')
 snpp = pd.read_csv(DATA_FOLDER + 'fire_archive_SV-C2_857915.csv')
 fires = pd.concat([noaa20, snpp], ignore_index=True)
-print("All detections:", len(fires))
+print(f"{len(fires)} detections in the two VIIRS archives (NOAA-20 + S-NPP)")
 
 # study area
 fires = fires[(fires['latitude'] >= SOUTH) & (fires['latitude'] <= NORTH) &
               (fires['longitude'] >= WEST) & (fires['longitude'] <= EAST)]
-print("In study area:", len(fires))
+print(f"{len(fires)} inside the study box")
 
 # study period
 fires['acq_date'] = pd.to_datetime(fires['acq_date'])
 fires = fires[(fires['acq_date'] >= START_DATE) & (fires['acq_date'] < END_DATE)]
-print("In study dates:", len(fires))
+print(f"{len(fires)} within {START_DATE} to {END_DATE} (exclusive)")
 
-# keep static sources only (type 2 and 3). type 0 is vegetation
+# FIRMS type: 0 = presumed vegetation fire, 1 = active volcano,
+# 2 = other static land source, 3 = offshore. Keep 2 and 3 as the flare proxy.
 fires = fires[fires['type'].isin([2, 3])]
-print("Static sources:", len(fires))
+print(f"{len(fires)} static sources (type 2 or 3)")
 
-# drop low confidence
+# VIIRS confidence is categorical (l / n / h = low / nominal / high).
+# Only 'l' is dropped; nominal and high are kept.
 fires = fires[fires['confidence'] != 'l'].copy()
-print("After confidence filter:", len(fires))
+print(f"{len(fires)} left after dropping low-confidence detections")
 
 # group nearby detections into sites (~1 km)
 fires['lat_round'] = fires['latitude'].round(2)
 fires['lon_round'] = fires['longitude'].round(2)
 sites = fires.groupby(['lat_round', 'lon_round']).size().reset_index(name='detections')
-print("Unique sites:", len(sites))
+print(f"{len(sites)} distinct sites on the 0.01° (~1 km) grid")
 
 
 # ---------- monthly NO2 ----------
@@ -73,6 +76,11 @@ for start in months:
         maxPixels=1e9
     ).get(no2_band).getInfo()
 
+    # count() gives the number of valid (unmasked) retrievals at each pixel in
+    # the month; reduceRegion(mean) then averages that over the region. So
+    # valid_days is the mean number of valid retrievals per pixel, not an exact
+    # count of calendar days with a retrieval somewhere in the box. Likewise,
+    # days_without_valid_data is an average per-pixel gap, not a day count.
     valid_days = monthly.count().reduceRegion(
         reducer=ee.Reducer.mean(),
         geometry=region,
@@ -87,7 +95,8 @@ for start in months:
         'valid_days': valid_days,
         'days_without_valid_data': days_in_month - valid_days
     })
-    print(start.strftime('%Y-%m'), round(mean_val * 1e6, 1), round(valid_days, 1), "of", days_in_month)
+    print(f"{start:%Y-%m}  NO2 = {mean_val * 1e6:5.1f} µmol/m², "
+          f"~{valid_days:.1f} valid retrievals per pixel out of {days_in_month} days")
 
 df = pd.DataFrame(rows)
 
@@ -104,8 +113,8 @@ def get_grid(image, band):
 # ---------- mean NO2 map + flare sites ----------
 mean_no2 = no2_collection.filterDate(START_DATE, END_DATE).mean()
 no2_grid = get_grid(mean_no2, no2_band) * 1e6
-print("Grid shape:", no2_grid.shape)
-print("Mean NO2 (µmol/m²):", np.nanmean(no2_grid))
+print(f"NO2 grid: {no2_grid.shape[0]} x {no2_grid.shape[1]} cells (0.05°)")
+print(f"Domain-mean NO2: {np.nanmean(no2_grid):.1f} µmol/m²")
 
 plt.figure(figsize=(9, 7))
 img = plt.imshow(no2_grid, extent=[WEST, EAST, SOUTH, NORTH], origin='upper', cmap='viridis')
@@ -132,13 +141,14 @@ plt.show()
 
 
 # ---------- seasonal means ----------
+# Dry = Nov-Mar, Wet = Apr-Oct; the record is split into three periods.
 def get_period(date):
     if date < pd.Timestamp('2024-04-01'):
-        return 'Dry 2023/24\n(Dec-Mar)'
+        return 'Dry\nDec 2023 – Mar 2024'
     elif date < pd.Timestamp('2024-11-01'):
-        return 'Wet 2024\n(Apr-Oct)'
+        return 'Wet\nApr 2024 – Oct 2024'
     else:
-        return 'Dry 2024/25\n(Nov-Jan)'
+        return 'Dry\nNov 2024 – Jan 2025'
 
 df['period'] = df['month'].apply(get_period)
 season_means = df.groupby('period', sort=False)['no2_umol'].mean()
@@ -160,7 +170,7 @@ plt.figure(figsize=(8, 5))
 plt.bar([-0.2, 0.8], first, width=0.4, label='Dec 2023 / Jan 2024')
 plt.bar([0.2, 1.2], second, width=0.4, label='Dec 2024 / Jan 2025')
 plt.xticks([0, 1], ['December', 'January'])
-plt.ylim(0, 45)
+plt.ylim(0, 1.15 * max(first + second))   # headroom scales with the data
 plt.ylabel('Mean NO2 (µmol/m²)')
 plt.title('Year-to-year change in NO2')
 plt.legend()
@@ -168,10 +178,11 @@ plt.show()
 
 
 # ---------- missing data days ----------
+# Per-pixel average gap (see valid_days note above), mostly cloud.
 plt.figure(figsize=(10, 5))
 plt.bar(df['month'].dt.strftime('%Y-%m'), df['days_without_valid_data'], color='gray')
 plt.xlabel('Month')
-plt.ylabel('Days without valid NO2 data')
+plt.ylabel('Mean days without valid NO2 per pixel')
 plt.title('Days with no valid retrievals (mainly cloud)')
 plt.xticks(rotation=45)
 plt.grid(axis='y', alpha=0.3)
@@ -184,8 +195,8 @@ aer_collection = ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_AER_AI').select(aer_
 
 mean_aer = aer_collection.filterDate(START_DATE, END_DATE).mean()
 aer_grid = get_grid(mean_aer, aer_band)
-print("Mean aerosol index:", np.nanmean(aer_grid))
-print("Min / Max:", np.nanmin(aer_grid), np.nanmax(aer_grid))
+print(f"Domain-mean AAI: {np.nanmean(aer_grid):.2f} "
+      f"(range {np.nanmin(aer_grid):.2f} to {np.nanmax(aer_grid):.2f})")
 
 plt.figure(figsize=(9, 7))
 img = plt.imshow(aer_grid, extent=[WEST, EAST, SOUTH, NORTH], origin='upper', cmap='YlOrBr')
